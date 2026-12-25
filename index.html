@@ -22,6 +22,7 @@
   window.__theme = function(){ var t = 'auto'; try { t = localStorage.getItem('grimorio.theme') || 'auto'; } catch (e) {}
     document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'auto' && mq.matches)); return t; };
   __theme(); mq.addEventListener && mq.addEventListener('change', __theme);
+  if (/iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ipad');
   if (navigator.standalone === true) document.documentElement.classList.add('ios-app');   // instalado na tela de início do iPad/iPhone
   try { var v = localStorage.getItem('grimorio.vela'); if (v === '1' || v === '2' || v === '3' || v === '4') document.documentElement.classList.add('vela' + v); } catch (e) {}
 })();
@@ -392,6 +393,8 @@ button{font:inherit;color:inherit}
 #iosEdge{display:none}
 .ios-app #iosEdge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:11;background-color:var(--bar)}
 .ios-app .bar{padding-top:calc(env(safe-area-inset-top) + 8px)}   /* a faixa nunca encosta nos botões */
+.ios-app.ipad{--bar-h:82px}   /* iPad: os botões descem pra fora da área que o sistema borra */
+.ios-app.ipad .bar{padding-top:calc(env(safe-area-inset-top) + 26px)}
 html.ios-app{height:100vh}
 .ios-app body,.ios-app :is(#splash,#potionModal,#nbModal,#scModal,#shelfModal,#pwModal,#spellModal,#oracleModal,#unroll){bottom:auto;height:100vh}
 
@@ -703,7 +706,7 @@ body.dragging .card{border-color:var(--accent);background:rgba(139,92,246,.12)}
       <p class="fine" id="privacyNote">Tudo acontece neste aparelho. O arquivo não é enviado pra lugar nenhum.</p>
       <p class="fine legal"><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
       <p class="made">feito por <a href="https://www.instagram.com/magenifica.dev/" target="_blank" rel="noopener">Magenifica</a></p>
-      <p class="fine ver">versão 2026.12.25-163350</p>
+      <p class="fine ver">versão 2026.12.25-170753</p>
     </div>
   </div>
   <div id="pages"></div>
@@ -2426,7 +2429,7 @@ const Unlock = (() => {
 
 /* ---------- oráculo: significado de uma palavra sussurrada (Wiktionary, só quando pedem) ---------- */
 const Oracle = (() => {
-  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.12.25-163350 (https://grimorio.magenifica.dev)';
+  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.12.25-170753 (https://grimorio.magenifica.dev)';
   const POS = { Noun:'substantivo', Verb:'verbo', Adjective:'adjetivo', Adverb:'advérbio', Pronoun:'pronome', Preposition:'preposição', Conjunction:'conjunção',
     Interjection:'interjeição', Determiner:'determinante', Article:'artigo', Numeral:'numeral', Particle:'partícula', 'Proper noun':'nome próprio', Phrase:'expressão',
     'Prepositional phrase':'expressão', Idiom:'expressão idiomática', Prefix:'prefixo', Suffix:'sufixo', Contraction:'contração', Abbreviation:'abreviação', Initialism:'sigla', Acronym:'acrônimo' };
@@ -2880,7 +2883,12 @@ function makePage(i, pdfPage, strokes){
   el._pg = pg; S.pages.push(pg);
   return pg;
 }
-function computeFit(){ S.fit = (isScroll(S.paper) ? Math.min(viewer.clientWidth - 100, 680) : Math.min(viewer.clientWidth - 32, 1100)) / S.maxW; }
+const IPAD = document.documentElement.classList.contains('ipad');
+function computeFit(){
+  S.fit = (isScroll(S.paper) ? Math.min(viewer.clientWidth - 100, IPAD ? 580 : 680) : Math.min(viewer.clientWidth - 32, 1100)) / S.maxW;
+  // iPad: o 100% tenta mostrar a página inteira (sem passar de 20% menor que a largura da tela)
+  if (IPAD && !isScroll(S.paper) && S.pages[0]) S.fit *= Math.max(.8, Math.min(1, (viewer.clientHeight - 36) / (S.pages[0].pdfPage.getViewport({ scale:S.fit }).height)));
+}
 const scale = () => S.fit * S.zoom;
 
 function layout(){
