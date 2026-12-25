@@ -706,7 +706,7 @@ body.dragging .card{border-color:var(--accent);background:rgba(139,92,246,.12)}
       <p class="fine" id="privacyNote">Tudo acontece neste aparelho. O arquivo não é enviado pra lugar nenhum.</p>
       <p class="fine legal"><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
       <p class="made">feito por <a href="https://www.instagram.com/magenifica.dev/" target="_blank" rel="noopener">Magenifica</a></p>
-      <p class="fine ver">versão 2026.12.25-170753</p>
+      <p class="fine ver">versão 2026.12.25-171838</p>
     </div>
   </div>
   <div id="pages"></div>
@@ -1792,7 +1792,7 @@ const OCARINAS = {
     body:[50, 39, 46, 38],
     notes:[['C4 \\267 D\\3634', 'm i M I t T'], ['D4 \\267 R\\3514', 'm i I t T'], ['E4 \\267 Mi4', 'm i M t T'], ['F4 \\267 F\\3414', 'm i t T'], ['G4 \\267 Sol4', 'i I t T'], ['A4 \\267 L\\3414', 'i t T'], ['B4 \\267 Si4', 'M t T'], ['C5 \\267 D\\3635', 't T'], ['D5 \\267 R\\3515', 't'], ['E5 \\267 Mi5', '']] },
   // transversal, no formato das tablaturas: letra = nota, i/m/r/p = dedos da esquerda, I/M/R/P = da direita, s/S = furinhos, t/T = polegares
-  12:{ nm:'12 furos', w:222, h:112, rows:[3, 3, 3, 3, 3, 3, 3], max:150, roll:250, tab:true,
+  12:{ nm:'12 furos', w:222, h:112, rows:[3, 3, 3, 3, 3, 3, 3], max:150, roll:220, tab:true,
     foot:[['Mesmas oitavas do violino, em som real: C4 \\351 o D\\363 da corda L\\341. Leia como no violino, sem transpor.', 40.659], ['O afinador conta uma oitava a mais: este C4 aparece nele como C5.', 27.468]],   // notinha das oitavas: [texto, largura em Times-Italic 1pt]
     holes:{ i:[19, 25, 8.6], m:[45, 18, 8.6], r:[71, 15, 8.6], p:[96, 13, 8.6], I:[103, 43, 8.6], M:[129, 35, 8.6], R:[153, 28, 8.6], P:[177, 21, 8.6], s:[51, 35, 5.6], S:[123, 17, 5.6], t:[14, 73, 10.5], T:[79, 92, 10.5] },
     notes:[['L\\3413', 'p r m i I M R P s S t T', 'A3'], ['L\\3413# = B3b', 'p r m i I M R P s t T', 'A3#'], ['Si3 = C4b', 'p r m i I M R P S t T', 'B3'],
@@ -1807,18 +1807,18 @@ const HELV_B = { ' ':278, a:556, d:611, e:556, g:611, o:611, r:389, u:611, v:556
 const helvW = t => (t.match(/\\\d{3}|./g) || []).reduce((n, c) => n + (HELV_B[c] || 600), 0) / 1000;
 function ocarinaOps(o, x0, x1, top, bottom, ink, pop, f){
   const K = .5523, cell = Math.min((x1 - x0) / Math.max(...o.rows), o.max * 1.35), nr = o.rows.length,
-    sc = Math.min(cell * .92, o.max, o.tab ? ((top - bottom - 12 * (nr - 1)) / nr) * o.w / o.h : Infinity) / o.w, fs = o.tab ? 15.5 * sc : Math.min(11, cell * .13);
+    sc = Math.min(cell * .92, o.max, o.tab ? ((top - bottom - 12 * (nr - 1)) / nr) * o.w / o.h : Infinity) / o.w * (o.tab ? .7 : 1), fs = o.tab ? Math.max(5.8, 15.5 * sc) : Math.min(11, cell * .13);
   const head = o.tab ? 0 : fs * 1.35, body = head + o.h * sc, rowH = body + Math.min(30, (top - bottom - body * o.rows.length) / (o.rows.length - 1));
   const ell = (cx, cy, rx, ry) => `${f(cx + rx)} ${f(cy)} m ${f(cx + rx)} ${f(cy + ry * K)} ${f(cx + rx * K)} ${f(cy + ry)} ${f(cx)} ${f(cy + ry)} c ${f(cx - rx * K)} ${f(cy + ry)} ${f(cx - rx)} ${f(cy + ry * K)} ${f(cx - rx)} ${f(cy)} c `
     + `${f(cx - rx)} ${f(cy - ry * K)} ${f(cx - rx * K)} ${f(cy - ry)} ${f(cx)} ${f(cy - ry)} c ${f(cx + rx * K)} ${f(cy - ry)} ${f(cx + rx)} ${f(cy - ry * K)} ${f(cx + rx)} ${f(cy)} c h `;
   const text = (font, size, x, y, t) => `BT /${font} ${f(size)} Tf ${f(x)} ${f(y)} Td (${t}) Tj ET\n`;
-  let out = `q ${pop} rg ${ink} RG 0.7 w 1 j\n`, k = 0;
+  let out = `q ${pop} rg ${ink} RG ${o.tab ? .5 : .7} w 1 j\n`, k = 0;
   o.rows.forEach((n, row) => { for (let c = 0; c < n; c++, k++){
     const [nm, shut, letter] = o.notes[k], cx = (x0 + x1) / 2 + (c - (n - 1) / 2) * cell, y = top - row * rowH, on = shut.split(' ');
     const X = v => cx + (v - o.w / 2) * sc, Y = v => y - head - v * sc, P = (...v) => v.map((q, i) => f(i % 2 ? Y(q) : X(q))).join(' ');
     if (o.tab){
       out += `${P(18, 3)} m ${P(60, -2, 214, -4, 221, 10)} c ${P(224, 30, 130, 40, 92, 66)} c ${P(66, 84, 56, 98, 48, 112)} c ${P(38, 112, 28, 110, 21, 104)} c ${P(31, 81)} l ${P(33, 66, 8, 52, 3, 32)} c ${P(-2, 14, 2, 5, 18, 3)} c h S\n`;
-      out += text('OcaL', 29 * sc, X(104), Y(92), letter) + text('OcaF', fs, X(104), Y(110), nm);
+      out += text('OcaL', 32 * sc, X(106), Y(92), letter) + text('OcaF', fs, X(106), Y(94) - fs, nm);
     } else {
       const [bx, by, brx, bry] = o.body;
       out += text('OcaF', fs, cx - helvW(nm) * fs / 2, y - fs * .8, nm) + ell(X(bx), Y(by), brx * sc, bry * sc) + 'S\n';
@@ -1841,8 +1841,8 @@ function musicOps(pp, oca){
     if (OCARINAS[oca]){
       const mx = Math.min(m, 12 * MM);   // folha só da ocarina: as pautas começam na próxima
       const o = OCARINAS[oca], base = sc ? 38 : 34;
-      if (o.foot) head += `q ${ink} rg\n` + o.foot.map(([t, tw1], k) => { const fs = Math.min(9.5, (w - 2 * m) / Math.max(...o.foot.map(q => q[1]))); return `BT /OcaI ${f(fs)} Tf ${f((w - tw1 * fs) / 2)} ${f(base - k * fs * 1.35)} Td (${t}) Tj ET\n`; }).join('') + 'Q\n';
-      return head + ocarinaOps(o, mx, w - mx, ty - (o.foot && !sc ? 12 : 15) * MM, o.foot ? base + 16 : 10 * MM, ink, pop, f);
+      if (o.foot) head += `q ${ink} rg\n` + o.foot.map(([t, tw1], k) => { const fs = Math.min(7.6, (w - 2 * m) / Math.max(...o.foot.map(q => q[1]))); return `BT /OcaI ${f(fs)} Tf ${f((w - tw1 * fs) / 2)} ${f(base - k * fs * 1.35)} Td (${t}) Tj ET\n`; }).join('') + 'Q\n';
+      return head + ocarinaOps(o, mx, w - mx, ty - (o.foot && !sc ? 12 : 15) * MM, o.foot ? base + 28 : 10 * MM, ink, pop, f);
     }
   }
   let o = `q ${line} RG 0.6 w\n`;
@@ -2429,7 +2429,7 @@ const Unlock = (() => {
 
 /* ---------- oráculo: significado de uma palavra sussurrada (Wiktionary, só quando pedem) ---------- */
 const Oracle = (() => {
-  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.12.25-170753 (https://grimorio.magenifica.dev)';
+  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.12.25-171838 (https://grimorio.magenifica.dev)';
   const POS = { Noun:'substantivo', Verb:'verbo', Adjective:'adjetivo', Adverb:'advérbio', Pronoun:'pronome', Preposition:'preposição', Conjunction:'conjunção',
     Interjection:'interjeição', Determiner:'determinante', Article:'artigo', Numeral:'numeral', Particle:'partícula', 'Proper noun':'nome próprio', Phrase:'expressão',
     'Prepositional phrase':'expressão', Idiom:'expressão idiomática', Prefix:'prefixo', Suffix:'sufixo', Contraction:'contração', Abbreviation:'abreviação', Initialism:'sigla', Acronym:'acrônimo' };
