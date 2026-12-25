@@ -706,7 +706,7 @@ body.dragging .card{border-color:var(--accent);background:rgba(139,92,246,.12)}
       <p class="fine" id="privacyNote">Tudo acontece neste aparelho. O arquivo não é enviado pra lugar nenhum.</p>
       <p class="fine legal"><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
       <p class="made">feito por <a href="https://www.instagram.com/magenifica.dev/" target="_blank" rel="noopener">Magenifica</a></p>
-      <p class="fine ver">versão 2026.12.25-171838</p>
+      <p class="fine ver">versão 2026.12.25-180322</p>
     </div>
   </div>
   <div id="pages"></div>
@@ -2429,7 +2429,7 @@ const Unlock = (() => {
 
 /* ---------- oráculo: significado de uma palavra sussurrada (Wiktionary, só quando pedem) ---------- */
 const Oracle = (() => {
-  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.12.25-171838 (https://grimorio.magenifica.dev)';
+  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.12.25-180322 (https://grimorio.magenifica.dev)';
   const POS = { Noun:'substantivo', Verb:'verbo', Adjective:'adjetivo', Adverb:'advérbio', Pronoun:'pronome', Preposition:'preposição', Conjunction:'conjunção',
     Interjection:'interjeição', Determiner:'determinante', Article:'artigo', Numeral:'numeral', Particle:'partícula', 'Proper noun':'nome próprio', Phrase:'expressão',
     'Prepositional phrase':'expressão', Idiom:'expressão idiomática', Prefix:'prefixo', Suffix:'sufixo', Contraction:'contração', Abbreviation:'abreviação', Initialism:'sigla', Acronym:'acrônimo' };
@@ -3890,9 +3890,10 @@ function renderSelection(){
   let el = pg.selEl;
   if (!el){
     el = pg.selEl = document.createElement('div'); el.className = 'sel-box';
-    el.innerHTML = '<div class="sel-bar"><button data-act="del" title="Apagar seleção"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Apagar</button><button data-act="off" title="Desmarcar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+    el.innerHTML = '<div class="sel-bar"><button data-act="dup" title="Duplicar seleção (⌘D)"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 5.5v-.2A1.8 1.8 0 0 0 13.7 3.5H5.8A2.3 2.3 0 0 0 3.5 5.8v7.9a1.8 1.8 0 0 0 1.8 1.8h.2"/></svg>Duplicar</button><button data-act="del" title="Apagar seleção"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Apagar</button><button data-act="off" title="Desmarcar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       + '<i class="sel-h tl"></i><i class="sel-h tr"></i><i class="sel-h bl"></i><i class="sel-h br"></i>'
       + '<i class="sel-rot" title="Girar"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></i>';
+    el.querySelector('[data-act=dup]').onclick = duplicateSel;
     el.querySelector('[data-act=del]').onclick = deleteSel;
     el.querySelector('[data-act=off]').onclick = clearSel;
   }
@@ -3902,7 +3903,26 @@ function renderSelection(){
   const L = Math.min(c[0][0], c[1][0]) - pad, T = Math.min(c[0][1], c[1][1]) - pad;
   const W = Math.abs(c[1][0] - c[0][0]) + 2 * pad, H = Math.abs(c[1][1] - c[0][1]) + 2 * pad;
   Object.assign(el.style, { left:L + 'px', top:T + 'px', width:W + 'px', height:H + 'px' });
-  el.querySelector('.sel-bar').classList.toggle('below', T < 50);
+  const bar = el.querySelector('.sel-bar'), hw = bar.offsetWidth / 2 + 4, mid = L + W / 2;
+  bar.classList.toggle('below', T < 50);
+  bar.style.left = Math.max(hw, Math.min(pg.vp.width - hw, mid)) - L + 'px';   // a barrinha não sai da página
+}
+// copia a seleção um tiquinho pro lado; a cópia já fica selecionada, é só arrastar
+function duplicateSel(){
+  if (!sel) return;
+  const pg = sel.pg, b = selBounds(), d = 18 / pg.vp.scale, [px0, py0] = pg.vp.convertToPdfPoint(0, pg.vp.height), [px1] = pg.vp.convertToPdfPoint(pg.vp.width, 0);
+  const dx = b[2] + d <= Math.max(px0, px1) ? d : -d, dy = b[1] - d >= py0 ? -d : d, gids = new Map();
+  const items = sel.items.map(st => {
+    const c = structuredClone(Object.fromEntries(Object.entries(st).filter(([k]) => k[0] !== '_')));
+    if (c.gid){ if (!gids.has(c.gid)) gids.set(c.gid, newGid()); c.gid = gids.get(c.gid); }   // objeto novo, separado do original
+    translateMark(c, dx, dy);
+    return c;
+  });
+  clearSel();
+  pg.strokes.push(...items);
+  S.undo.push({ type:'dup', pg, items }); S.redo = []; S.dirty = true;
+  sel = { pg, items }; drawInk(pg); renderSelection(); refreshButtons(); scheduleSave();
+  toast('Duplicado ✦ arraste a cópia pro lugar');
 }
 function deleteSel(){
   if (!sel) return;
@@ -4367,6 +4387,7 @@ function undo(){
   if (a.type === 'move'){ for (const st of a.items) translateMark(st, -a.dx, -a.dy); drawInk(a.pg); }
   else if (a.type === 'scale'){ a.items.forEach((st, i) => restoreMark(st, a.before[i])); drawInk(a.pg); }
   else if (a.type === 'edit'){ Object.assign(a.stroke, structuredClone(a.before)); renderOverlays(a.pg); }
+  else if (a.type === 'dup'){ a.pg.strokes = a.pg.strokes.filter(st => !a.items.includes(st)); drawInk(a.pg); }
   else if (a.type === 'add'){ const i = a.pg.strokes.lastIndexOf(a.stroke); if (i >= 0) a.pg.strokes.splice(i, 1); drawInk(a.pg); }
   else { for (const it of [...a.items].reverse()) it.pg.strokes.splice(it.index, 0, it.stroke); new Set(a.items.map(i => i.pg)).forEach(drawInk); }
   S.redo.push(a); S.dirty = true; refreshButtons(); scheduleSave();
@@ -4378,6 +4399,7 @@ function redo(){
   if (a.type === 'move'){ for (const st of a.items) translateMark(st, a.dx, a.dy); drawInk(a.pg); }
   else if (a.type === 'scale'){ a.items.forEach((st, i) => restoreMark(st, a.after[i])); drawInk(a.pg); }
   else if (a.type === 'edit'){ Object.assign(a.stroke, structuredClone(a.after)); renderOverlays(a.pg); }
+  else if (a.type === 'dup'){ a.pg.strokes.push(...a.items); drawInk(a.pg); }
   else if (a.type === 'add'){ a.pg.strokes.push(a.stroke); drawInk(a.pg); }
   else { for (const it of a.items){ const i = it.pg.strokes.indexOf(it.stroke); if (i >= 0) it.pg.strokes.splice(i, 1); } new Set(a.items.map(i => i.pg)).forEach(drawInk); }
   S.undo.push(a); S.dirty = true; refreshButtons(); scheduleSave();
@@ -4398,6 +4420,7 @@ addEventListener('keydown', e => {
   if (mod && k === 'z'){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y'){ e.preventDefault(); redo(); return; }
   if (mod && k === 's'){ e.preventDefault(); save(); return; }
+  if (mod && k === 'd' && sel){ e.preventDefault(); duplicateSel(); return; }
   if (mod && k === 'o'){ e.preventDefault(); if (editing) finishEdit(); saveSession(); fileInput.click(); return; }
   if (mod) return;
   if (!$('#potionModal').hidden) return;
