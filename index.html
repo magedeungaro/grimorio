@@ -155,7 +155,7 @@ button{font:inherit;color:inherit}
 .pm-card.shake{animation:pwShake .35s}
 @keyframes pwShake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 #scName{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid var(--bar-line);background:rgba(0,0,0,.25);color:var(--text);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
-.sc-papers{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sc-papers{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sc-seal{width:38px;height:38px;border-radius:50%;border:0;padding:0;cursor:pointer;background:none;position:relative}
 .sc-seal svg{position:absolute;inset:0;width:100%;height:100%}
 #scSeals,#scPats{gap:6px}
@@ -319,7 +319,7 @@ button{font:inherit;color:inherit}
 .nb-card{width:min(430px,100%)}
 .nb-lbl{font-size:12px;color:var(--muted);margin:12px 2px 6px;letter-spacing:.02em}
 #nbName{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid var(--bar-line);background:rgba(0,0,0,.25);color:var(--text);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
-.nb-papers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.nb-papers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .nb-paper{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 3px 6px;min-width:0;overflow:hidden;border-radius:14px;border:1.5px solid transparent;background:rgba(139,92,246,.10);color:var(--text);font:inherit;font-size:10.5px;cursor:pointer}
 .nb-paper svg{width:100%;max-width:58px;aspect-ratio:3/4;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .nb-paper.on,.nb-seg button.on{border-color:var(--lilac);background:rgba(139,92,246,.28)}
@@ -691,7 +691,7 @@ body.dragging .card{border-color:var(--accent);background:rgba(139,92,246,.12)}
       <p class="fine" id="privacyNote">Tudo acontece neste aparelho. O arquivo não é enviado pra lugar nenhum.</p>
       <p class="fine legal"><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
       <p class="made">feito por <a href="https://www.instagram.com/magenifica.dev/" target="_blank" rel="noopener">Magenifica</a></p>
-      <p class="fine ver">versão 2026.11.10-200009</p>
+      <p class="fine ver">versão 2026.12.25-162212</p>
     </div>
   </div>
   <div id="pages"></div>
@@ -845,6 +845,8 @@ body.dragging .card{border-color:var(--accent);background:rgba(139,92,246,.12)}
     <div class="nb-papers sc-papers" id="scPapers"></div>
     <div class="nb-lbl">Cor do papel</div>
     <div class="nb-seg" id="scTones"></div>
+    <div class="nb-lbl">Notas de ocarina · na 1ª folha, e as pautas começam na próxima</div>
+    <div class="nb-seg" id="scOca"></div>
     <div class="nb-lbl">Tamanho</div>
     <div class="nb-seg" id="scLen"></div>
     <div class="nb-lbl">Selo de cera</div>
@@ -903,6 +905,8 @@ body.dragging .card{border-color:var(--accent);background:rgba(139,92,246,.12)}
     <div class="nb-papers" id="nbPapers"></div>
     <div class="nb-lbl">Cor do papel</div>
     <div class="nb-seg" id="nbTones"></div>
+    <div class="nb-lbl">Notas de ocarina · na 1ª folha, e as pautas começam na próxima</div>
+    <div class="nb-seg" id="nbOca"></div>
     <div class="nb-lbl">Tamanho</div>
     <div class="nb-seg" id="nbSizes"></div>
     <div class="nb-lbl">Páginas pra começar</div>
@@ -1536,7 +1540,7 @@ async function loadDoc({ id, base, marks, editable, name, restored, view, drive,
   if (S.doc) S.doc.loadingTask?.destroy?.();
   S.doc = doc; S.baseBytes = base; S.editable = editable; S.fileName = name; S.sessionId = id; S.driveFile = drive || null; S.paper = paper || null; S.seal = seal || null; S.locked = !!locked;
   const root = document.documentElement; root.classList.toggle('scroll-doc', isScroll(S.paper));
-  if (isScroll(S.paper)) root.style.setProperty('--scroll-bg', S.paper.kind === 'parchment' ? '#ecd9ad' : PAPER_TONES[S.paper.tone][1]);
+  if (isScroll(S.paper)) root.style.setProperty('--scroll-bg', isParch(S.paper.kind) ? '#ecd9ad' : PAPER_TONES[S.paper.tone][1]);
   if (S.driveFile) driveLoad().catch(() => {});
   clearSel(); S.undo = []; S.redo = []; S.dirty = false; S.zoom = view?.zoom || 1;
   closeBmCard(true); bmPanel(false);
@@ -1559,7 +1563,8 @@ async function loadDoc({ id, base, marks, editable, name, restored, view, drive,
 }
 
 /* ---------- cadernos: PDF em branco com pauta ---------- */
-const PAPERS = { ruled:'Pautado', dots:'Pontilhado', grid:'Quadriculado', blank:'Liso', parchment:'Pergaminho' };
+const PAPERS = { ruled:'Pautado', dots:'Pontilhado', grid:'Quadriculado', blank:'Liso', parchment:'Pergaminho', music:'Pauta musical', parchmusic:'Pergaminho musical' };
+const isParch = k => k === 'parchment' || k === 'parchmusic', isMusic = k => k === 'music' || k === 'parchmusic';
 const PAPER_TONES = { white:['Branco', '#ffffff', '#c9cfdc'], cream:['Creme', '#fbf6e9', '#d8cdb2'], lilac:['Lilás', '#f6f1ff', '#d3c6f0'] };
 const PAPER_SIZES = { a5:['A5', 419.53, 595.28], a4:['A4', 595.28, 841.89], letter:['Carta', 612, 792] };
 const MM = 72 / 25.4;
@@ -1607,6 +1612,7 @@ function waxSeal(color, pat, name){
     + at(.55, .7, '#000', .45) + at(-.45, -.55, '#fff', .35) + at(0, 0, mixHex(color, '#ffffff', .12), 1);
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const paperDims = pp => [PAPER_SIZES[pp.size][1], pp.tall || PAPER_SIZES[pp.size][2]];   // tall: folha mais comprida (ocarina no rolo)
 const paperStr = pp => `v1|${pp.kind}|${pp.size}|${pp.tone}`;
 function parsePaper(t){
   const [v, kind, size, tone] = String(t || '').split('|');
@@ -1614,12 +1620,13 @@ function parsePaper(t){
 }
 // desenho do papel (em pontos do PDF, origem embaixo à esquerda)
 function paperOps(pp){
-  const [, w, h] = PAPER_SIZES[pp.size], [, bg, line] = PAPER_TONES[pp.tone], f = v => +v.toFixed(2);
+  const [w, h] = paperDims(pp), [, bg, line] = PAPER_TONES[pp.tone], f = v => +v.toFixed(2);
   const rgb = hex => hexToRgb(hex).map(v => +v.toFixed(3)).join(' ');
-  if (pp.kind === 'parchment') return isScroll(pp) ? `q 0.925 0.85 0.68 rg 0 -3 ${f(w)} ${f(h + 6)} re f Q\n` : `q 0.925 0.85 0.68 rg 0 0 ${f(w)} ${f(h)} re f Q\n`;
+  if (isParch(pp.kind)) return isScroll(pp) ? `q 0.925 0.85 0.68 rg 0 -3 ${f(w)} ${f(h + 6)} re f Q\n` : `q 0.925 0.85 0.68 rg 0 0 ${f(w)} ${f(h)} re f Q\n`;
   if (isScroll(pp)) return scrollOps(pp, w, h, bg, line, f, rgb);
   let o = pp.tone !== 'white' ? `q ${rgb(bg)} rg 0 0 ${f(w)} ${f(h)} re f Q\n` : '';
   const m = (pp.size === 'a5' ? 10 : 13) * MM;
+  if (pp.kind === 'music') return o;   // as 5 linhas vêm do musicOps
   if (pp.kind === 'ruled'){
     const ls = (pp.size === 'a5' ? 7 : 8) * MM, top = h - (pp.size === 'a5' ? 20 : 26) * MM;
     o += `q ${rgb(line)} RG 0.6 w\n`;
@@ -1758,16 +1765,93 @@ function parchmentOps(w, h, seed){
   return o + 'Q\n';
 }
 const PARCH_GS = { PA1:{ Type:'ExtGState', ca:.045, CA:.045 }, PA2:{ Type:'ExtGState', ca:.1, CA:.1 }, PA3:{ Type:'ExtGState', ca:.12, CA:.12 }, PA4:{ Type:'ExtGState', ca:.55, CA:.55 }, PA5:{ Type:'ExtGState', ca:.035, CA:.035 } };
+// ---------- pauta musical (5 linhas, sem clave) + notas de ocarina ----------
+// furos vistos por quem toca: [x, y, raio] numa caixa de largura 100 (y pra baixo). Letras das notas = furos tampados.
+const OCARINAS = {
+  4:{ nm:'4 furos', w:100, h:78, rows:[3, 3, 2], max:92, roll:170,
+    holes:{ m:[34, 24, 11], M:[66, 24, 11], i:[31, 53, 11], I:[69, 53, 11] },
+    body:[50, 39, 46, 38],
+    notes:[['C4 \\267 D\\3634', 'm i M I'], ['D4 \\267 R\\3514', 'm i I'], ['E4 \\267 Mi4', 'm i M'], ['F4 \\267 F\\3414', 'm i'], ['G4 \\267 Sol4', 'i I'], ['A4 \\267 L\\3414', 'i'], ['B4 \\267 Si4', 'M'], ['C5 \\267 D\\3635', '']] },
+  6:{ nm:'6 furos', w:100, h:102, rows:[3, 4, 3], max:84, roll:190,
+    holes:{ m:[34, 24, 11], M:[66, 24, 11], i:[31, 53, 11], I:[69, 53, 11], t:[30, 92, 9], T:[70, 92, 9] },
+    body:[50, 39, 46, 38],
+    notes:[['C4 \\267 D\\3634', 'm i M I t T'], ['D4 \\267 R\\3514', 'm i I t T'], ['E4 \\267 Mi4', 'm i M t T'], ['F4 \\267 F\\3414', 'm i t T'], ['G4 \\267 Sol4', 'i I t T'], ['A4 \\267 L\\3414', 'i t T'], ['B4 \\267 Si4', 'M t T'], ['C5 \\267 D\\3635', 't T'], ['D5 \\267 R\\3515', 't'], ['E5 \\267 Mi5', '']] },
+  // transversal, no formato das tablaturas: letra = nota, i/m/r/p = dedos da esquerda, I/M/R/P = da direita, s/S = furinhos, t/T = polegares
+  12:{ nm:'12 furos', w:222, h:112, rows:[3, 3, 3, 3, 3, 3, 3], max:150, roll:250, tab:true,
+    foot:[['Mesmas oitavas do violino, em som real: C4 \\351 o D\\363 da corda L\\341. Leia como no violino, sem transpor.', 40.659], ['O afinador conta uma oitava a mais: este C4 aparece nele como C5.', 27.468]],   // notinha das oitavas: [texto, largura em Times-Italic 1pt]
+    holes:{ i:[19, 25, 8.6], m:[45, 18, 8.6], r:[71, 15, 8.6], p:[96, 13, 8.6], I:[103, 43, 8.6], M:[129, 35, 8.6], R:[153, 28, 8.6], P:[177, 21, 8.6], s:[51, 35, 5.6], S:[123, 17, 5.6], t:[14, 73, 10.5], T:[79, 92, 10.5] },
+    notes:[['L\\3413', 'p r m i I M R P s S t T', 'A3'], ['L\\3413# = B3b', 'p r m i I M R P s t T', 'A3#'], ['Si3 = C4b', 'p r m i I M R P S t T', 'B3'],
+      ['D\\3634', 'p r m i I M R P t T', 'C4'], ['D\\3634# = D4b', 'p r m i I M R S t T', 'C4#'], ['R\\3514', 'p r m i I M R t T', 'D4'],
+      ['R\\3514# = E4b', 'p r m i I M S t T', 'D4#'], ['Mi4 = F4b', 'p r m i I M t T', 'E4'], ['F\\3414', 'p r m i I t T', 'F4'],
+      ['F\\3414# = G4b', 'p r m i R t T', 'F4#'], ['Sol4', 'p r m i t T', 'G4'], ['Sol4# = A4b', 'p m i R t T', 'G4#'],
+      ['L\\3414', 'p m i t T', 'A4'], ['L\\3414# = B4b', 'p i R t T', 'A4#'], ['Si4 = C5b', 'p i t T', 'B4'],
+      ['D\\3635', 'p t T', 'C5'], ['D\\3635# = D5b', 'p R T', 'C5#'], ['R\\3515', 'p T', 'D5'],
+      ['R\\3515# = E5b', 'p R', 'D5#'], ['Mi5 = F5b', 'p', 'E5'], ['F\\3415', '', 'F5']] },
+};
+const HELV_B = { ' ':278, a:556, d:611, e:556, g:611, o:611, r:389, u:611, v:556, D:722, R:722, M:833, F:611, S:667, L:611, i:278, l:278, '\\363':611, '\\351':556, '\\341':556, '\\267':278, C:722, A:722, B:722, E:667, G:778 };
+const helvW = t => (t.match(/\\\d{3}|./g) || []).reduce((n, c) => n + (HELV_B[c] || 600), 0) / 1000;
+function ocarinaOps(o, x0, x1, top, bottom, ink, pop, f){
+  const K = .5523, cell = Math.min((x1 - x0) / Math.max(...o.rows), o.max * 1.35), nr = o.rows.length,
+    sc = Math.min(cell * .92, o.max, o.tab ? ((top - bottom - 12 * (nr - 1)) / nr) * o.w / o.h : Infinity) / o.w, fs = o.tab ? 15.5 * sc : Math.min(11, cell * .13);
+  const head = o.tab ? 0 : fs * 1.35, body = head + o.h * sc, rowH = body + Math.min(30, (top - bottom - body * o.rows.length) / (o.rows.length - 1));
+  const ell = (cx, cy, rx, ry) => `${f(cx + rx)} ${f(cy)} m ${f(cx + rx)} ${f(cy + ry * K)} ${f(cx + rx * K)} ${f(cy + ry)} ${f(cx)} ${f(cy + ry)} c ${f(cx - rx * K)} ${f(cy + ry)} ${f(cx - rx)} ${f(cy + ry * K)} ${f(cx - rx)} ${f(cy)} c `
+    + `${f(cx - rx)} ${f(cy - ry * K)} ${f(cx - rx * K)} ${f(cy - ry)} ${f(cx)} ${f(cy - ry)} c ${f(cx + rx * K)} ${f(cy - ry)} ${f(cx + rx)} ${f(cy - ry * K)} ${f(cx + rx)} ${f(cy)} c h `;
+  const text = (font, size, x, y, t) => `BT /${font} ${f(size)} Tf ${f(x)} ${f(y)} Td (${t}) Tj ET\n`;
+  let out = `q ${pop} rg ${ink} RG 0.7 w 1 j\n`, k = 0;
+  o.rows.forEach((n, row) => { for (let c = 0; c < n; c++, k++){
+    const [nm, shut, letter] = o.notes[k], cx = (x0 + x1) / 2 + (c - (n - 1) / 2) * cell, y = top - row * rowH, on = shut.split(' ');
+    const X = v => cx + (v - o.w / 2) * sc, Y = v => y - head - v * sc, P = (...v) => v.map((q, i) => f(i % 2 ? Y(q) : X(q))).join(' ');
+    if (o.tab){
+      out += `${P(18, 3)} m ${P(60, -2, 214, -4, 221, 10)} c ${P(224, 30, 130, 40, 92, 66)} c ${P(66, 84, 56, 98, 48, 112)} c ${P(38, 112, 28, 110, 21, 104)} c ${P(31, 81)} l ${P(33, 66, 8, 52, 3, 32)} c ${P(-2, 14, 2, 5, 18, 3)} c h S\n`;
+      out += text('OcaL', 29 * sc, X(104), Y(92), letter) + text('OcaF', fs, X(104), Y(110), nm);
+    } else {
+      const [bx, by, brx, bry] = o.body;
+      out += text('OcaF', fs, cx - helvW(nm) * fs / 2, y - fs * .8, nm) + ell(X(bx), Y(by), brx * sc, bry * sc) + 'S\n';
+    }
+    for (const [id, [hx, hy, hr]] of Object.entries(o.holes)) out += ell(X(hx), Y(hy), hr * sc, hr * sc) + (on.includes(id) ? 'B\n' : 'S\n');
+  } });
+  return out + 'Q\n';
+}
+// oca: undefined = folha comum; '' = 1ª folha (lugar do título); '4'/'6'/'12' = 1ª folha só com título + tabelinha
+function musicOps(pp, oca){
+  const [w, h] = paperDims(pp), f = v => +v.toFixed(2), sc = isScroll(pp), parch = isParch(pp.kind);
+  const line = parch ? '0.45 0.31 0.14' : hexToRgb(PAPER_TONES[pp.tone][2]).map(v => +(v * .72).toFixed(3)).join(' '), ink = parch ? '0.27 0.16 0.06' : '0.24 0.19 0.36', pop = parch ? '0.5 0.11 0.18' : '0.43 0.16 0.72';
+  const small = pp.size === 'a5' || sc, gap = (small ? 2.4 : 2.7) * MM, m = (sc ? parch ? 15 : 11 : small ? parch ? 14 : 10 : parch ? 17 : 13) * MM;
+  const step = sc ? h / 7 : (small ? 23 : 26) * MM, first = sc ? h - (step - 4 * gap) / 2 : h - (small ? 20 : 26) * MM;   // no rolo o ritmo fecha certinho na emenda
+  let limit = Infinity, head = '';
+  if (oca !== undefined){
+    const ty = h - (sc ? 28 : small ? 36 : 42) * MM, tw = w * .31, d = 2.6;   // linha do título com um losango no meio
+    head = `q ${ink} RG ${ink} rg 0.7 w ${f(w / 2 - tw)} ${f(ty)} m ${f(w / 2 - 7)} ${f(ty)} l ${f(w / 2 + 7)} ${f(ty)} m ${f(w / 2 + tw)} ${f(ty)} l S ${f(w / 2 - d)} ${f(ty)} m ${f(w / 2)} ${f(ty + d)} l ${f(w / 2 + d)} ${f(ty)} l ${f(w / 2)} ${f(ty - d)} l h f Q\n`;
+    limit = ty - 9 * MM;
+    if (OCARINAS[oca]){
+      const mx = Math.min(m, 12 * MM);   // folha só da ocarina: as pautas começam na próxima
+      const o = OCARINAS[oca], base = sc ? 38 : 34;
+      if (o.foot) head += `q ${ink} rg\n` + o.foot.map(([t, tw1], k) => { const fs = Math.min(9.5, (w - 2 * m) / Math.max(...o.foot.map(q => q[1]))); return `BT /OcaI ${f(fs)} Tf ${f((w - tw1 * fs) / 2)} ${f(base - k * fs * 1.35)} Td (${t}) Tj ET\n`; }).join('') + 'Q\n';
+      return head + ocarinaOps(o, mx, w - mx, ty - (o.foot && !sc ? 12 : 15) * MM, o.foot ? base + 16 : 10 * MM, ink, pop, f);
+    }
+  }
+  let o = `q ${line} RG 0.6 w\n`;
+  for (let y = sc ? first : Math.min(first, limit); y - 4 * gap >= (sc ? 0 : m); y -= step){
+    if (y > limit + .01) continue;   // rolo: pula as pautas que ficariam embaixo do título
+    for (let k = 0; k < 5; k++) o += `${f(m)} ${f(y - k * gap)} m ${f(w - m)} ${f(y - k * gap)} l\n`;
+  }
+  return o + 'S Q\n' + head;
+}
+const ocaSeg = cur => [['', 'Sem'], ...Object.entries(OCARINAS).map(([k, o]) => [k, o.nm])].map(([k, nm]) => `<button class="${(cur || '') === k ? 'on' : ''}" data-k="${k}">${nm}</button>`).join('');
+// a folha da ocarina vem a mais, além das folhas de pauta escolhidas
+const ocaExtra = (kind, oca) => isMusic(kind) && OCARINAS[oca] ? 1 : 0;
 // adiciona n páginas de caderno ao documento (o papel é um XObject só, compartilhado)
-function addPaperPages(doc, pp, n){
-  const [, w, h] = PAPER_SIZES[pp.size], ctx = doc.context;
-  const parch = pp.kind === 'parchment', ops = paperOps(pp);
-  const form = body => ctx.register(ctx.flateStream(body, { Type:'XObject', Subtype:'Form', FormType:1, BBox:isScroll(pp) ? [0, -3, w, h + 3] : [0, 0, w, h], Resources:parch ? { ExtGState:PARCH_GS } : {} }));
-  const shared = parch ? null : form(ops);
+function addPaperPages(doc, pp, n, oca){
+  const ctx = doc.context;
+  const parch = isParch(pp.kind), music = isMusic(pp.kind), ops = paperOps(pp), [w, h0] = paperDims(pp);
+  const form = (body, h = h0) => ctx.register(ctx.flateStream(body, { Type:'XObject', Subtype:'Form', FormType:1, BBox:isScroll(pp) ? [0, -3, w, h + 3] : [0, 0, w, h], Resources:{ ...(parch ? { ExtGState:PARCH_GS } : {}), ...(music ? { Font:{ OcaF:{ Type:'Font', Subtype:'Type1', BaseFont:'Helvetica-Bold', Encoding:'WinAnsiEncoding' }, OcaL:{ Type:'Font', Subtype:'Type1', BaseFont:'Times-BoldItalic', Encoding:'WinAnsiEncoding' }, OcaI:{ Type:'Font', Subtype:'Type1', BaseFont:'Times-Italic', Encoding:'WinAnsiEncoding' } } } : {}) } }));
+  const staff = music ? musicOps(pp) : '', shared = parch ? null : form(ops + staff);
   for (let i = 0; i < n; i++){
-    const page = doc.addPage([w, h]);
     // no pergaminho a textura vem antes da pauta, pra pauta ficar por cima
-    const xo = shared || form(ops + (isScroll(pp) ? scrollParchOps : parchmentOps)(w, h, (Math.random() * 2 ** 32) ^ (doc.getPageCount() * 7919)));
+    const top = music && oca !== undefined && i === 0;   // título e ocarina: uma vez só, na primeira folha
+    const pq = top && isScroll(pp) && OCARINAS[oca] ? { ...pp, tall:OCARINAS[oca].roll * MM } : pp, [, h] = paperDims(pq), page = doc.addPage([w, h]);
+    const base = pq === pp ? ops : paperOps(pq), over = top ? musicOps(pq, oca) : staff;
+    const xo = parch ? form(base + (isScroll(pp) ? scrollParchOps : parchmentOps)(w, h, (Math.random() * 2 ** 32) ^ (doc.getPageCount() * 7919)) + over, h) : top ? form(base + over, h) : shared;
     page.node.setXObject(PDFName.of('GrimPaper'), xo);
     page.node.addContentStream(ctx.register(ctx.flateStream('q /GrimPaper Do Q\n')));
   }
@@ -1824,20 +1908,20 @@ async function addCover(doc, pp, color, title){
   const df = await doc.embedFont(StandardFonts.TimesRomanItalic), ds = Math.max(8, w * .022);
   page.drawText(date, { x:cx - df.widthOfTextAtSize(date, ds) / 2, y:B + 22, size:ds, font:df, color:accent });
 }
-async function makeNotebook(pp, n, title, cover){
+async function makeNotebook(pp, n, title, cover, oca){
   const doc = await PDFDocument.create();
   doc.setTitle(title); doc.setCreator('Grimório'); doc.setProducer('Grimório');
   doc.catalog.set(PDFName.of('GrimorioPaper'), PDFString.of(paperStr(pp)));
   if (cover) await addCover(doc, pp, cover, title);
-  addPaperPages(doc, pp, n);
+  addPaperPages(doc, pp, n, oca || '');
   return doc.save();
 }
-async function makeScroll(pp, n, title, seal){
+async function makeScroll(pp, n, title, seal, oca){
   const doc = await PDFDocument.create();
   doc.setTitle(title); doc.setCreator('Grimório'); doc.setProducer('Grimório');
   doc.catalog.set(PDFName.of('GrimorioPaper'), PDFString.of(paperStr(pp)));
   doc.catalog.set(PDFName.of('GrimorioSeal'), PDFString.of(seal));
-  addPaperPages(doc, pp, n);
+  addPaperPages(doc, pp, n, oca || '');
   return doc.save();
 }
 function readSeal(doc){
@@ -1857,8 +1941,9 @@ function paperThumb(kind, tone){
   if (kind === 'ruled') for (let y = 14; y < 78; y += 7) g += `<path d="M6 ${y}h48" stroke="${line}" stroke-width="1.1"/>`;
   if (kind === 'grid'){ for (let x = 6; x <= 54; x += 6) g += `<path d="M${x} 6v68" stroke="${line}" stroke-width=".7"/>`; for (let y = 6; y <= 78; y += 6) g += `<path d="M6 ${y}h48" stroke="${line}" stroke-width=".7"/>`; }
   if (kind === 'dots') for (let y = 8; y < 78; y += 6) for (let x = 8; x < 56; x += 6) g += `<circle cx="${x}" cy="${y}" r=".9" fill="${line}"/>`;
-  if (kind === 'parchment') bg = '#ecd9ad';
-  const tex = kind === 'parchment' ? '<defs><radialGradient id="pch" r=".75"><stop offset=".55" stop-color="#8c6633" stop-opacity="0"/><stop offset="1" stop-color="#8c6633" stop-opacity=".5"/></radialGradient></defs><rect width="60" height="80" fill="url(#pch)"/><rect x="1" y="1" width="58" height="78" fill="none" stroke="#5a3a14" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 1.5 6 2"/><ellipse cx="40" cy="58" rx="9" ry="6" fill="#9a7340" opacity=".12"/>' : '';
+  if (isMusic(kind)) for (let y = 10; y < 70; y += 17) for (let k = 0; k < 5; k++) g += `<path d="M7 ${y + k * 2.4}h46" stroke="${isParch(kind) ? '#6b4a22' : line}" stroke-width=".7"/>`;
+  if (isParch(kind)) bg = '#ecd9ad';
+  const tex = isParch(kind) ? '<defs><radialGradient id="pch" r=".75"><stop offset=".55" stop-color="#8c6633" stop-opacity="0"/><stop offset="1" stop-color="#8c6633" stop-opacity=".5"/></radialGradient></defs><rect width="60" height="80" fill="url(#pch)"/><rect x="1" y="1" width="58" height="78" fill="none" stroke="#5a3a14" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 1.5 6 2"/><ellipse cx="40" cy="58" rx="9" ry="6" fill="#9a7340" opacity=".12"/>' : '';
   return `<svg viewBox="0 0 60 80"><rect width="60" height="80" fill="${bg}"/>${tex}${g}</svg>`;
 }
 const lum = hex => { const [r, g, b] = hexToRgb(hex); return .2126 * r + .7152 * g + .0722 * b; };
@@ -1868,7 +1953,9 @@ function renderNbModal(){
     + [...COVER_COLORS, ...custom].map(c => `<button class="nb-cov${lum(c) > .55 ? ' light' : ''}${NB.cover === c ? ' on' : ''}" data-k="${c}" style="--cv:${c}" title="${c}"></button>`).join('')
     + '<button class="nb-cov pot" data-k="pot" title="Outra cor (caldeirão)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>';
   $('#nbPapers').innerHTML = Object.entries(PAPERS).map(([k, nm]) => `<button class="nb-paper${NB.kind === k ? ' on' : ''}" data-k="${k}">${paperThumb(k, NB.tone)}${nm}</button>`).join('');
-  $('#nbTones').hidden = $('#nbTones').previousElementSibling.hidden = NB.kind === 'parchment';
+  $('#nbTones').hidden = $('#nbTones').previousElementSibling.hidden = isParch(NB.kind);
+  $('#nbOca').hidden = $('#nbOca').previousElementSibling.hidden = !isMusic(NB.kind);
+  $('#nbOca').innerHTML = ocaSeg(NB.oca);
   $('#nbTones').innerHTML = Object.entries(PAPER_TONES).map(([k, [nm, bg]]) => `<button class="${NB.tone === k ? 'on' : ''}" data-k="${k}"><span class="nb-tone" style="background:${bg}"></span>${nm}</button>`).join('');
   $('#nbSizes').innerHTML = Object.entries(PAPER_SIZES).filter(([k]) => k !== 'scroll').map(([k, [nm]]) => `<button class="${NB.size === k ? 'on' : ''}" data-k="${k}">${nm}</button>`).join('');
   $('#nbCount').innerHTML = [1, 5, 10, 30].map(n => `<button class="${NB.n === n ? 'on' : ''}" data-k="${n}">${n}</button>`).join('');
@@ -1892,6 +1979,7 @@ $('#nbCovers').onclick = e => {
 $('#nbTones').onclick = e => { const b = e.target.closest('button'); if (b){ NB.tone = b.dataset.k; renderNbModal(); } };
 $('#nbSizes').onclick = e => { const b = e.target.closest('button'); if (b){ NB.size = b.dataset.k; renderNbModal(); } };
 $('#nbCount').onclick = e => { const b = e.target.closest('button'); if (b){ NB.n = +b.dataset.k; renderNbModal(); } };
+$('#nbOca').onclick = e => { const b = e.target.closest('button'); if (b){ NB.oca = b.dataset.k; renderNbModal(); } };
 $('#nbCancel').onclick = () => nbModal(false);
 $('#nbModal').addEventListener('pointerdown', e => { if (e.target.id === 'nbModal') nbModal(false); });
 $('#nbOk').onclick = async () => {
@@ -1901,10 +1989,10 @@ $('#nbOk').onclick = async () => {
   toast('Materializando o caderno…', 60000);
   try {
     const pp = { kind:NB.kind, size:NB.size, tone:NB.tone };
-    const bytes = await makeNotebook(pp, NB.n, title, NB.cover);
+    const bytes = await makeNotebook(pp, NB.n + ocaExtra(NB.kind, NB.oca), title, NB.cover, NB.oca);
     await loadDoc({ id:fileId(bytes), base:bytes, marks:new Map(), editable:true, name:title + '.pdf', restored:false, drive:null, bookmarks:new Map(), paper:pp });
-    const adj = { ruled:'pautada', dots:'pontilhada', grid:'quadriculada', blank:'lisa' }[pp.kind], pl = NB.n > 1 ? 's' : '';
-    toast(`Caderno pronto ✦ ${NB.cover ? 'capa + ' : ''}${NB.n} página${pl} ${adj ? adj + pl : 'de pergaminho'}`);
+    const adj = { ruled:'pautada', dots:'pontilhada', grid:'quadriculada', blank:'lisa', music:'de música', parchmusic:'de pergaminho musical' }[pp.kind], pl = NB.n > 1 ? 's' : '';
+    toast(`Caderno pronto ✦ ${NB.cover ? 'capa + ' : ''}${ocaExtra(NB.kind, NB.oca) ? 'ocarina + ' : ''}${NB.n} página${pl} ${adj ? adj + (isMusic(pp.kind) ? '' : pl) : 'de pergaminho'}`);
   } catch (err){ console.error(err); toast('Não consegui criar o caderno 😕'); }
   refreshButtons();
 };
@@ -1954,10 +2042,10 @@ async function appendPages(n){
 }
 
 /* ---------- pergaminhos em rolo + estante de feitiços ---------- */
-const SCROLL_PAPERS = ['parchment', 'blank', 'ruled', 'dots', 'grid'];
+const SCROLL_PAPERS = ['parchment', 'parchmusic', 'music', 'blank', 'ruled', 'dots', 'grid'];
 const SC = (() => { const d = { kind:'parchment', tone:'cream', seal:SEALS[0], pat:'star', len:1 }; try { return { ...d, ...JSON.parse(localStorage.getItem('grimorio.sc') || '{}') }; } catch { return d; } })();
 if (!SEAL_PATS[SC.pat]) SC.pat = 'star';
-const scrollBg = pp => !pp || pp.kind === 'parchment' ? '#ecd9ad' : PAPER_TONES[pp.tone][1];
+const scrollBg = pp => !pp || isParch(pp.kind) ? '#ecd9ad' : PAPER_TONES[pp.tone][1];
 function scrollThumb(pp, sealV, name){
   const bg = scrollBg(pp), { color:seal, pat } = sealOf(sealV);
   return `<svg viewBox="0 0 96 44" aria-hidden="true"><ellipse cx="48" cy="40.5" rx="40" ry="2.6" fill="#000" opacity=".35"/>`
@@ -2015,7 +2103,9 @@ function shelfModal(open){
 }
 function renderScModal(){
   $('#scPapers').innerHTML = SCROLL_PAPERS.map(k => `<button class="nb-paper${SC.kind === k ? ' on' : ''}" data-k="${k}">${paperThumb(k, SC.tone)}${PAPERS[k]}</button>`).join('');
-  $('#scTones').hidden = $('#scTones').previousElementSibling.hidden = SC.kind === 'parchment';
+  $('#scTones').hidden = $('#scTones').previousElementSibling.hidden = isParch(SC.kind);
+  $('#scOca').hidden = $('#scOca').previousElementSibling.hidden = !isMusic(SC.kind);
+  $('#scOca').innerHTML = ocaSeg(SC.oca);
   $('#scTones').innerHTML = Object.entries(PAPER_TONES).map(([k, [nm, bg]]) => `<button class="${SC.tone === k ? 'on' : ''}" data-k="${k}"><span class="nb-tone" style="background:${bg}"></span>${nm}</button>`).join('');
   $('#scSeals').innerHTML = SEALS.map(c => `<button class="sc-seal${SC.seal === c ? ' on' : ''}" data-k="${c}" style="--cv:${c}" title="Cor do selo"><svg viewBox="0 0 48 48">${waxSeal(c, SC.pat)}</svg></button>`).join('');
   $('#scPats').innerHTML = Object.entries(SEAL_PATS).map(([k, nm]) => `<button class="sc-seal${SC.pat === k ? ' on' : ''}" data-k="${k}" style="--cv:${SC.seal}" title="${nm}"><svg viewBox="0 0 48 48">${waxSeal(SC.seal, k)}</svg></button>`).join('');
@@ -2040,6 +2130,7 @@ $('#scTones').onclick = e => { const b = e.target.closest('button'); if (b){ SC.
 $('#scSeals').onclick = e => { const b = e.target.closest('button'); if (b){ SC.seal = b.dataset.k; renderScModal(); } };
 $('#scPats').onclick = e => { const b = e.target.closest('button'); if (b){ SC.pat = b.dataset.k; renderScModal(); } };
 $('#scLen').onclick = e => { const b = e.target.closest('button'); if (b){ SC.len = +b.dataset.k; renderScModal(); } };
+$('#scOca').onclick = e => { const b = e.target.closest('button'); if (b){ SC.oca = b.dataset.k; renderScModal(); } };
 $('#scCancel').onclick = () => scModal(false);
 $('#scModal').addEventListener('pointerdown', e => { if (e.target.id === 'scModal') scModal(false); });
 $('#scOk').onclick = async () => {
@@ -2049,7 +2140,7 @@ $('#scOk').onclick = async () => {
   toast('Escrevendo o pergaminho…', 60000);
   try {
     const pp = { kind:SC.kind, size:'scroll', tone:SC.tone };
-    const seal = SC.seal + '|' + SC.pat, bytes = await makeScroll(pp, Math.min(SCROLL_MAX, Math.max(1, SC.len || 1)), title, seal);
+    const seal = SC.seal + '|' + SC.pat, bytes = await makeScroll(pp, Math.min(SCROLL_MAX, Math.max(1, SC.len || 1) + ocaExtra(SC.kind, SC.oca)), title, seal, SC.oca);
     await loadDoc({ id:fileId(bytes), base:bytes, marks:new Map(), editable:true, name:title + '.pdf', restored:false, drive:null, bookmarks:new Map(), paper:pp, seal });
     toast('Pergaminho guardado na estante ✦');
   } catch (err){ console.error(err); toast('Não consegui criar o pergaminho 😕'); }
@@ -2061,10 +2152,10 @@ function unroll(){
   const box = $('#unroll'), ur = box.querySelector('.ur'), sheet = box.querySelector('.ur-sheet');
   urT.forEach(clearTimeout); urT = [];
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const pp = S.paper || {}, line = pp.kind === 'parchment' ? 'transparent' : PAPER_TONES[pp.tone]?.[2] || '#ccc';
+  const pp = S.paper || {}, line = isParch(pp.kind) ? 'transparent' : PAPER_TONES[pp.tone]?.[2] || '#ccc';
   const sl = sealOf(S.seal); ur.style.setProperty('--seal', sl.color);
   box.querySelectorAll('.ur-seal b').forEach(b => { b.innerHTML = `<svg viewBox="0 0 48 48">${waxSeal(sl.color, sl.pat)}</svg>`; }); ur.style.setProperty('--paper', scrollBg(pp)); ur.style.setProperty('--line', line);
-  sheet.className = 'ur-sheet ' + (pp.kind === 'parchment' ? 'parch' : pp.kind || '');
+  sheet.className = 'ur-sheet ' + (isParch(pp.kind) ? 'parch' : pp.kind || '');
   box.querySelector('.ur-name').textContent = (S.fileName || '').replace(/\.pdf$/i, '');
   ur.className = 'ur'; box.classList.remove('bye'); box.hidden = false;
   void ur.offsetWidth;
@@ -2323,7 +2414,7 @@ const Unlock = (() => {
 
 /* ---------- oráculo: significado de uma palavra sussurrada (Wiktionary, só quando pedem) ---------- */
 const Oracle = (() => {
-  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.11.10-200009 (https://grimorio.magenifica.dev)';
+  const WIKT = 'https://en.wiktionary.org', WIKT_PT = 'https://pt.wiktionary.org', KEY = 'grimorio.oracle', MAX = 150, UA = 'Grimorio/2026.12.25-162212 (https://grimorio.magenifica.dev)';
   const POS = { Noun:'substantivo', Verb:'verbo', Adjective:'adjetivo', Adverb:'advérbio', Pronoun:'pronome', Preposition:'preposição', Conjunction:'conjunção',
     Interjection:'interjeição', Determiner:'determinante', Article:'artigo', Numeral:'numeral', Particle:'partícula', 'Proper noun':'nome próprio', Phrase:'expressão',
     'Prepositional phrase':'expressão', Idiom:'expressão idiomática', Prefix:'prefixo', Suffix:'sufixo', Contraction:'contração', Abbreviation:'abreviação', Initialism:'sigla', Acronym:'acrônimo' };
@@ -2987,9 +3078,9 @@ function shiftedPg(pg, dy){ const vp = pg.vp; return { ...pg, vp:{ scale:vp.scal
 // traços dos pedaços vizinhos que passam da emenda e invadem esta página
 function seamItems(pg){
   if (!isScroll(S.paper)) return [];
-  const H = PAPER_SIZES.scroll[2], out = [], up = S.pages[pg.i - 2], dn = S.pages[pg.i];
-  if (up){ let p; for (const st of up.strokes) if (!isOv(st) && markBounds(st)[1] < 0) out.push([st, p || (p = shiftedPg(pg, H))]); }
-  if (dn){ let p; for (const st of dn.strokes) if (!isOv(st) && markBounds(st)[3] > H) out.push([st, p || (p = shiftedPg(pg, -H))]); }
+  const hOf = q => q.vp.height / q.vp.scale, out = [], up = S.pages[pg.i - 2], dn = S.pages[pg.i];
+  if (up){ let p; for (const st of up.strokes) if (!isOv(st) && markBounds(st)[1] < 0) out.push([st, p || (p = shiftedPg(pg, hOf(pg)))]); }
+  if (dn){ const H = hOf(dn); let p; for (const st of dn.strokes) if (!isOv(st) && markBounds(st)[3] > H + .01) out.push([st, p || (p = shiftedPg(pg, -H))]); }
   return out;
 }
 function drawInk(pg, solo){
@@ -4432,9 +4523,9 @@ function pdfDate(){ const d = new Date(), z = n => String(n).padStart(2, '0'); r
 
 let ghostN = 0;
 function seamGhosts(doc, pages, pg, list, idx){
-  const H = PAPER_SIZES.scroll[2], b = list.map(markBounds);
+  const H = pages[pg.i - 1].getHeight(), b = list.map(markBounds);
   const go = (pi, dy) => { if (pages[pi]) ghostN++, addInk(doc, pages[pi], list.map(m => ({ ...m, pts:m.pts.map(([x, y, w]) => [x, y + dy, w]), _sm:null, _bb:null })), idx++, true); };
-  if (b.some(q => q[1] < 0)) go(pg.i, H);        // vazou pra baixo → próximo pedaço
+  if (b.some(q => q[1] < 0)) go(pg.i, pages[pg.i]?.getHeight());        // vazou pra baixo → próximo pedaço
   if (b.some(q => q[3] > H)) go(pg.i - 2, -H);   // vazou pra cima → pedaço anterior
   return idx;
 }
